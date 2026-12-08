@@ -111,7 +111,7 @@ table.stats tr.total td{font-weight:700;border-top:2px solid var(--line)}
   </div>
   <div class="form hidden" id="newForm">
     <div><label for="newName">Pick a username</label><input id="newName" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="e.g. MathsStar7"></div>
-    <p class="hint">3–16 letters or numbers, no spaces. Use a nickname, not your full name — everyone can see the list of names.</p>
+    <p class="hint">2–16 letters or numbers, no spaces. Use a nickname, not your full name — everyone can see the list of names.</p>
     <div><label for="newPin">Choose a 4-digit PIN</label><input id="newPin" class="pin" type="tel" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off"></div>
     <div><label for="newPin2">Type the PIN again</label><input id="newPin2" class="pin" type="tel" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off"></div>
     <p class="hint">Remember your PIN — you'll need it next time, on any device.</p>
@@ -281,7 +281,7 @@ async function rpc(fn,args){
   }finally{clearTimeout(t)}
 }
 const ERR={no_user:"That name isn't on the list.",wrong_pin:"Wrong PIN.",locked:"Too many wrong PINs. This name is locked for a while.",
-  bad_name:"Username must be 3–16 letters or numbers, no spaces.",bad_pin:"PIN must be exactly 4 digits.",
+  bad_name:"Username must be 2–16 letters or numbers, no spaces.",bad_pin:"PIN must be exactly 4 digits.",
   taken:"That username is already taken. Try another.",full:"The player list is full. Ask a grown-up to make room.",
   bad_score:"That score couldn't be saved.",too_many:"Too many saves in a short time. Try again in a few minutes."};
 const errText=r=>r.error==="wrong_pin"&&r.tries_left!=null?`Wrong PIN. ${r.tries_left} ${r.tries_left===1?"try":"tries"} left.`
@@ -341,7 +341,7 @@ async function login(){
 }
 async function create(){
   const u=$("newName").value.trim(),p1=$("newPin").value.trim(),p2=$("newPin2").value.trim();
-  if(!/^[A-Za-z0-9]{3,16}$/.test(u)){$("signErr").textContent=ERR.bad_name;return}
+  if(!/^[A-Za-z0-9]{2,16}$/.test(u)){$("signErr").textContent=ERR.bad_name;return}
   if(!/^\d{4}$/.test(p1)){$("signErr").textContent=ERR.bad_pin;return}
   if(p1!==p2){$("signErr").textContent="The two PINs don't match.";return}
   busy($("createBtn"),true,"Creating…");
