@@ -74,6 +74,11 @@ td.ok{color:var(--ok);font-weight:700}td.bad{color:var(--bad);font-weight:700}
 .tip{color:var(--mute);font-size:.88rem}
 .tabs{display:flex;gap:6px;flex-wrap:wrap}
 .best{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+table.stats td,table.stats th{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+table.stats td:first-child,table.stats th:first-child{text-align:left}
+table.stats tr.total td{font-weight:700;border-top:2px solid var(--line)}
+.pct{display:inline-block;min-width:3.2em}
+.pct.hi{color:var(--ok)}.pct.lo{color:var(--bad)}
 .best div{background:var(--soft);border-radius:10px;padding:8px 12px;font-size:.9rem}
 .empty{color:var(--mute);margin-top:12px}
 
@@ -149,11 +154,15 @@ td.ok{color:var(--ok);font-weight:700}td.bad{color:var(--bad);font-weight:700}
   <div class="stats" id="resStats"></div>
   <div class="save" id="saveNote"></div>
   <div class="btns"><button class="primary" id="againBtn">Play again</button><button id="setupBtn">Change settings</button><button id="toScores">Score history</button></div>
-  <div class="tbl"><table><thead><tr><th>#</th><th>Question</th><th>Yours</th><th>Answer</th></tr></thead><tbody id="review"></tbody></table></div>
+  <div class="tbl"><table><thead><tr><th>#</th><th>Question</th><th>Yours</th><th>Answer</th><th>Time</th></tr></thead><tbody id="review"></tbody></table></div>
 </section>
 
 <section id="scores" class="card hidden">
-  <h2 id="histTitle">Score history</h2>
+  <h2 id="statsTitle">Statistics</h2>
+  <p class="hint" id="statsHint">All questions you have ever answered, by level. Timed-out questions count as the full time allowed.</p>
+  <div class="tbl"><table class="stats"><thead><tr><th>Level</th><th>Questions</th><th>Correct</th><th>Avg time</th><th>Avg time when correct</th></tr></thead><tbody id="statsBody"></tbody></table></div>
+  <p class="empty hidden" id="statsEmpty">No statistics yet — play a round to start.</p>
+  <h2 id="histTitle" style="margin-top:28px">Score history</h2>
   <div class="best" id="bestBox"></div>
   <div class="tbl"><table><thead><tr><th>Date</th><th>Level</th><th>Score</th><th>Sec/Q</th><th>Avg time</th></tr></thead><tbody id="hist"></tbody></table></div>
   <p class="empty hidden" id="histEmpty">No scores yet.</p>
@@ -309,9 +318,11 @@ async function loadNames(){
   }catch(e){sel.innerHTML='<option value="">Names unavailable</option>';$("signErr").textContent=NET}
 }
 function busy(btn,on,label){btn.disabled=on;if(on){btn.dataset.l=btn.textContent;btn.textContent=label}else if(btn.dataset.l)btn.textContent=btn.dataset.l}
-function signedIn(username,pin,hist){
+let stats=null;          // {all:{n,ok,avg,avg_ok}, levels:[{level,n,ok,avg,avg_ok}]} from the server
+function setHistory(hist,st){history=(hist||[]).map(h=>({...h,avg:+h.avg,player:me.username}));stats=st||null}
+function signedIn(username,pin,hist,st){
   me={username,pin};player=username;
-  history=(hist||[]).map(h=>({...h,avg:+h.avg,player:username}));
+  setHistory(hist,st);
   lsSet("bodmas_last_user",username);
   $("oldPin").value=$("newPin").value=$("newPin2").value="";$("newName").value="";
   $("signErr").textContent="";
@@ -324,7 +335,7 @@ async function login(){
   if(!/^\d{4}$/.test(pin)){$("signErr").textContent="Enter your 4-digit PIN.";return}
   busy($("loginBtn"),true,"Checking…");
   try{const r=await rpc("bodmas_login",{p_username:u,p_pin:pin});
-    if(r.ok)signedIn(r.username,pin,r.history);else{$("signErr").textContent=errText(r);$("oldPin").value=""}
+    if(r.ok)signedIn(r.username,pin,r.history,r.stats);else{$("signErr").textContent=errText(r);$("oldPin").value=""}
   }catch(e){$("signErr").textContent=NET}
   finally{busy($("loginBtn"),false)}
 }
@@ -339,7 +350,7 @@ async function create(){
   }catch(e){$("signErr").textContent=NET}
   finally{busy($("createBtn"),false)}
 }
-function signOut(){me=null;player=null;history=[];S=null;show("signin");setMode(false);loadNames()}
+function signOut(){me=null;player=null;history=[];stats=null;S=null;show("signin");setMode(false);loadNames()}
 $("modeOld").onclick=()=>setMode(false);$("modeNew").onclick=()=>setMode(true);
 $("loginBtn").onclick=login;$("createBtn").onclick=create;$("switchBtn").onclick=signOut;
 $("oldPin").addEventListener("keydown",e=>{if(e.key==="Enter")login()});
@@ -348,8 +359,14 @@ $("newPin2").addEventListener("keydown",e=>{if(e.key==="Enter")create()});
 
 /* ---- saving scores ---- */
 async function upload(att){
-  const r=await rpc("bodmas_save_score",{p_username:att.player,p_pin:att.pin,p_level:att.level,p_n:att.n,p_score:att.score,p_secs:att.secs,p_avg:att.avg});
-  return r;
+  return rpc("bodmas_save_score2",{p_username:att.player,p_pin:att.pin,p_level:att.level,p_n:att.n,p_score:att.score,
+    p_secs:att.secs,p_avg:att.avg,p_answers:att.answers||[]});
+}
+// re-read history + statistics from the server after new scores land
+async function refreshStats(){
+  if(!me)return;
+  try{const r=await rpc("bodmas_login",{p_username:me.username,p_pin:me.pin});
+    if(r.ok&&me&&r.username===me.username){setHistory(r.history,r.stats);if(!$("scores").classList.contains("hidden"))renderScores()}}catch(e){}
 }
 async function flushPending(){
   if(!me)return;
@@ -357,6 +374,7 @@ async function flushPending(){
   const still=[];
   for(const a of mine){try{const r=await upload({...a,pin:me.pin});if(!r.ok&&r.error!=="bad_score")still.push(a)}catch(e){still.push(a)}}
   lsSet(PENDING,rest.concat(still));
+  if(mine.length>still.length)refreshStats();
 }
 
 /* ---- setup ---- */
@@ -455,13 +473,14 @@ function finish(){
   const tb=$("review");tb.innerHTML="";
   S.log.forEach((l,i)=>{
     const tr=document.createElement("tr");
-    [i+1,l.q,l.given===null?"—":l.given,l.a].forEach((v,j)=>{const td=document.createElement("td");td.textContent=v;if(j===2)td.className=l.ok?"ok":"bad";if(j===1&&l.tip){const d=document.createElement("div");d.className="tip";d.textContent=l.tip;td.appendChild(d)}tr.appendChild(td)});
+    [i+1,l.q,l.given===null?"—":l.given,l.a,l.t.toFixed(1)+" s"].forEach((v,j)=>{const td=document.createElement("td");td.textContent=v;if(j===2)td.className=l.ok?"ok":"bad";if(j===1&&l.tip){const d=document.createElement("div");d.className="tip";d.textContent=l.tip;td.appendChild(d)}tr.appendChild(td)});
     tb.appendChild(tr);
   });
   $("saveNote").textContent="";
   show("results");
   if(n&&me){
-    const att={player:S.player,level:S.level,n,score,secs:S.secs,avg:+avg.toFixed(1),date:new Date().toISOString()};
+    const att={player:S.player,level:S.level,n,score,secs:S.secs,avg:+avg.toFixed(1),date:new Date().toISOString(),
+      answers:S.log.map(l=>({q:l.q,a:l.a,g:l.given,ok:l.ok,t:+l.t.toFixed(1)}))};
     history.push(att);
     saveOnline(att);
   }
@@ -471,15 +490,34 @@ async function saveOnline(att){
   const keep=()=>{const p=lsGet(PENDING,[]);p.push(att);lsSet(PENDING,p.slice(-200))};
   try{
     const r=await upload({...att,pin:me.pin});
-    if(r.ok)note.textContent="Score saved.";
+    if(r.ok){note.textContent="Score saved.";refreshStats()}
     else if(r.error==="bad_score")note.textContent=errText(r);
     else{keep();note.textContent=errText(r)+" It will be saved next time you sign in."}
   }catch(e){keep();note.textContent="Couldn't reach the score server. It will be saved next time you sign in."}
 }
 
 /* ---- scores ---- */
+function renderStats(){
+  $("statsTitle").textContent=me?`Statistics · ${me.username}`:"Statistics";
+  const body=$("statsBody");body.innerHTML="";
+  const rows=stats&&stats.levels?stats.levels.filter(s=>s.n>0):[];
+  const row=(label,s,cls)=>{
+    const tr=document.createElement("tr");if(cls)tr.className=cls;
+    const pct=Math.round(s.ok/s.n*100);
+    const cells=[label,s.n,null,s.avg!=null?(+s.avg).toFixed(1)+" s":"—",s.avg_ok!=null?(+s.avg_ok).toFixed(1)+" s":"—"];
+    cells.forEach((v,j)=>{const td=document.createElement("td");
+      if(j===2){const sp=document.createElement("span");sp.className="pct"+(pct>=80?" hi":pct<50?" lo":"");sp.textContent=pct+"%";td.append(sp,` (${s.ok})`)}
+      else td.textContent=v;tr.appendChild(td)});
+    body.appendChild(tr);
+  };
+  rows.forEach(s=>row("Level "+s.level,s));
+  if(rows.length>1&&stats.all&&stats.all.n)row("All levels",stats.all,"total");
+  $("statsEmpty").classList.toggle("hidden",rows.length>0);
+  body.closest(".tbl").classList.toggle("hidden",!rows.length);
+}
 function renderScores(){
-  $("histTitle").textContent=me?`Score history · ${me.username}`:"Score history";
+  renderStats();
+  $("histTitle").textContent="Score history";
   const mine=history.slice().sort((a,b)=>a.date<b.date?1:-1);
   const best=$("bestBox");best.innerHTML="";
   for(let L=1;L<=7;L++){const at=mine.filter(h=>h.level===L&&h.n>0);if(!at.length)continue;
