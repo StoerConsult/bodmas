@@ -26,11 +26,15 @@ header{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;
 .lbl{font-weight:600;margin:16px 0 8px;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .lbl:first-child{margin-top:0}
 .link{background:none;border:none;color:var(--acc);padding:4px 8px;min-height:36px;font-weight:600;font-size:.92rem}
-.players{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.players button{padding:16px 6px;font-weight:600;font-size:1.05rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.names{display:grid;gap:8px}
-.names input,.stepper input{font:inherit;font-size:1.05rem;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-width:0}
-.names .rowbtn{display:flex;gap:8px;flex-wrap:wrap}
+input,select{font:inherit;font-size:1.1rem;padding:10px 12px;min-height:48px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-width:0;width:100%}
+select{-webkit-appearance:none;appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--mute) 50%),linear-gradient(135deg,var(--mute) 50%,transparent 50%);background-position:calc(100% - 20px) 50%,calc(100% - 14px) 50%;background-size:6px 6px;background-repeat:no-repeat;padding-right:36px}
+.mode{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
+.form{display:grid;gap:12px;max-width:420px}
+.form label{display:block;font-weight:600;margin:0 0 6px}
+.pin{letter-spacing:.4em;text-align:center;font-size:1.4rem;-webkit-text-security:disc}
+.hint{color:var(--mute);font-size:.9rem;margin:0}
+.who{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:1.1rem}
+.who b{font-size:1.25rem}
 .levels{display:grid;gap:6px}
 .levels button{text-align:left;display:flex;gap:12px;align-items:center}
 .levels b{min-width:22px}
@@ -39,7 +43,7 @@ header{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;
 .field label{display:block;font-weight:600;margin:0 0 6px}
 .stepper{display:flex;align-items:center;gap:8px}
 .stepper button{width:48px;padding:0;font-size:1.3rem;font-weight:700}
-.stepper input{flex:1;text-align:center;font-size:1.15rem}
+.stepper input{flex:1;text-align:center;font-size:1.15rem;width:auto}
 .start{margin-top:18px;width:100%;padding:16px;font-size:1.15rem}
 .err{color:var(--bad);margin:10px 0 0;min-height:1em}
 
@@ -82,7 +86,7 @@ td.ok{color:var(--ok);font-weight:700}td.bad{color:var(--bad);font-weight:700}
   #quiz .pside{grid-column:2;grid-row:3 / span 2}
   #quiz .pad{margin-top:20px}
 }
-@media (max-width:520px){.players{grid-template-columns:repeat(2,1fr)}.row{grid-template-columns:1fr}}
+@media (max-width:520px){.row{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -93,14 +97,26 @@ td.ok{color:var(--ok);font-weight:700}td.bad{color:var(--bad);font-weight:700}
   <div><button id="navPlay">Play</button> <button id="navScores">Scores</button></div>
 </header>
 
-<section id="setup" class="card">
-  <div class="lbl"><span>Who is playing?</span><button class="link" id="editNames">Edit names</button></div>
-  <div class="players" id="players"></div>
-  <div class="names hidden" id="namesBox">
-    <input id="n0" maxlength="16" autocomplete="off"><input id="n1" maxlength="16" autocomplete="off">
-    <input id="n2" maxlength="16" autocomplete="off"><input id="n3" maxlength="16" autocomplete="off">
-    <div class="rowbtn"><button class="primary" id="saveNames">Save names</button><button id="cancelNames">Cancel</button></div>
+<section id="signin" class="card">
+  <div class="mode"><button id="modeOld" class="on">I've played before</button><button id="modeNew">I'm new</button></div>
+  <div class="form" id="oldForm">
+    <div><label for="pickName">Your name</label><select id="pickName"><option value="">Loading names…</option></select></div>
+    <div><label for="oldPin">Your 4-digit PIN</label><input id="oldPin" class="pin" type="tel" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off"></div>
+    <button class="primary start" id="loginBtn">Let's go</button>
   </div>
+  <div class="form hidden" id="newForm">
+    <div><label for="newName">Pick a username</label><input id="newName" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="e.g. MathsStar7"></div>
+    <p class="hint">3–16 letters or numbers, no spaces. Use a nickname, not your full name — everyone can see the list of names.</p>
+    <div><label for="newPin">Choose a 4-digit PIN</label><input id="newPin" class="pin" type="tel" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off"></div>
+    <div><label for="newPin2">Type the PIN again</label><input id="newPin2" class="pin" type="tel" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off"></div>
+    <p class="hint">Remember your PIN — you'll need it next time, on any device.</p>
+    <button class="primary start" id="createBtn">Create and start</button>
+  </div>
+  <p class="err" id="signErr"></p>
+</section>
+
+<section id="setup" class="card hidden">
+  <div class="who"><span>Playing as <b id="whoName"></b></span><button class="link" id="switchBtn">Switch player</button></div>
   <div class="lbl"><span>Level</span></div>
   <div class="levels" id="levels"></div>
   <div class="row">
@@ -137,17 +153,15 @@ td.ok{color:var(--ok);font-weight:700}td.bad{color:var(--bad);font-weight:700}
 </section>
 
 <section id="scores" class="card hidden">
-  <h2>Score history</h2>
-  <div class="tabs" id="scoreTabs"></div>
+  <h2 id="histTitle">Score history</h2>
   <div class="best" id="bestBox"></div>
   <div class="tbl"><table><thead><tr><th>Date</th><th>Level</th><th>Score</th><th>Sec/Q</th><th>Avg time</th></tr></thead><tbody id="hist"></tbody></table></div>
   <p class="empty hidden" id="histEmpty">No scores yet.</p>
-  <p class="save">Scores are saved on this device, in this browser only.</p>
+  <p class="save">Scores are saved online under your username, so they follow you to any device.</p>
 </section>
 </main>
 
 <script>
-const DEFAULT_PLAYERS=["Player 1","Player 2","Player 3","Player 4"];
 const LEVELS=[
  "Warm-up: 2 operations, small numbers",
  "3 operations with brackets",
@@ -214,7 +228,7 @@ const T={
    ()=>{const k=pick([10,20,30]),a=r(11,89),T0=100*k+100*r(1,10);return[`${T0} − ${a} × ${k} − ${100-a} × ${k}`,`(${a} + ${100-a}) × ${k} = ${100*k}`]},
    ()=>{const m=r(3,12),d=r(2,9);return[`${4*m} × 25 − ${d*r(2,12)} ÷ ${d}`,`${4*m} × 25 = ${m} × (4 × 25) = ${m*100}`]},
    ()=>{const x=pick([100,200,300]),d=r(1,3),k=r(2,9),j=pick([2,4,5])*k;return[`(${x-d} + ${x+d}) × ${k} ÷ ${j}`,`${x-d} + ${x+d} = ${2*x}`]},
-   ()=>{const S=pick([100,200]),a=r(11,S-11),n=r(11,40);return[`${a} × ${n} + ${S-a} × ${n}`,`(${a} + ${S-a}) × ${n} = ${S} × ${n}`]}],
+   ()=>{const S=pick([100,200]),n=r(11,40);let a;do a=r(11,S-11);while(2*a===S);return[`${a} × ${n} + ${S-a} × ${n}`,`(${a} + ${S-a}) × ${n} = ${S} × ${n}`]}],
 6:[()=>{const n=r(12,99);return[`${n} × 999 + ${n}`,`${n} × (999 + 1) = ${n} × 1000`]},
    ()=>{const n=r(3,49);return[`125 × ${n} × 16`,`125 × 16 = 125 × 8 × 2 = 2000`]},
    ()=>{const m=r(3,25),k=r(2,9);return[`${4*m} × 25 × ${k}`,`${4*m} × 25 = ${m*100}, then × ${k}`]},
@@ -226,7 +240,7 @@ const T={
    ()=>{const n=r(12,99),d=pick([2,4,5,10,20,25,50]);return[`${n} × 4 × 25 ÷ ${d}`,`4 × 25 = 100, so ${n*100} ÷ ${d}`]},
    ()=>{const a=r(11,89),b=r(11,89),T0=100*r(3,10)+r(0,99);return[`${T0} − ${a} − ${b} − ${100-a} − ${100-b}`,`${a} + ${100-a} + ${b} + ${100-b} = 200`]},
    ()=>{const n=r(12,99);return[`${n} × 25 + ${n} × 75`,`${n} × (25 + 75) = ${n} × 100`]},
-   ()=>{const S=pick([100,200,300]),a=r(11,S-11);return[`${a} × 5 + ${S-a} × 5`,`(${a} + ${S-a}) × 5 = ${S} × 5`]},
+   ()=>{const S=pick([100,200,300]);let a;do a=r(11,S-11);while(2*a===S);return[`${a} × 5 + ${S-a} × 5`,`(${a} + ${S-a}) × 5 = ${S} × 5`]},
    ()=>{const m=r(11,99);return[`${2*m} × 50 − ${r(100,999)}`,`${2*m} × 50 = ${m} × 100`]}],
 7:[()=>{const n=r(12,60),a=r(11,89),d=pick([4,5,10,20,25,50]);return[`[${n} × ${a} + ${n} × ${100-a}] ÷ ${d}`,`[ ] = ${n} × 100, then ÷ ${d}`]},
    ()=>{const k=r(2,9),b=r(10,40),c=r(10,40),T0=100*k+100*r(1,9);return[`${T0} − 25 × [${b+c+k} − (${b} + ${c})] × 4`,`[ ] = ${k}; 25 × 4 = 100`]},
@@ -245,45 +259,116 @@ function makeQ(level,seen){
   return null;
 }
 
-/* ---- storage: this browser only ---- */
-const LS="bodmas_scores_v1";
-let history=lsGet(LS,[]);if(!Array.isArray(history))history=[];
-let PLAYERS=lsGet("bodmas_players",DEFAULT_PLAYERS);
-if(!Array.isArray(PLAYERS)||PLAYERS.length!==4)PLAYERS=DEFAULT_PLAYERS.slice();
+/* ---- online score store (Supabase; the page can only call the bodmas_* functions) ---- */
+const API_URL="https://eayfxwrtwaeyhujjganc.supabase.co";
+const API_KEY="sb_publishable_s9DVp4H2rKjFp3FB79X4ng_GzRwWqik";
+async function rpc(fn,args){
+  const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),15000);
+  try{
+    const res=await fetch(`${API_URL}/rest/v1/rpc/${fn}`,{method:"POST",signal:ctl.signal,
+      headers:{"apikey":API_KEY,"Content-Type":"application/json"},body:JSON.stringify(args||{})});
+    if(!res.ok)throw new Error("server "+res.status);
+    return await res.json();
+  }finally{clearTimeout(t)}
+}
+const ERR={no_user:"That name isn't on the list.",wrong_pin:"Wrong PIN.",locked:"Too many wrong PINs. This name is locked for a while.",
+  bad_name:"Username must be 3–16 letters or numbers, no spaces.",bad_pin:"PIN must be exactly 4 digits.",
+  taken:"That username is already taken. Try another.",full:"The player list is full. Ask a grown-up to make room.",
+  bad_score:"That score couldn't be saved.",too_many:"Too many saves in a short time. Try again in a few minutes."};
+const errText=r=>r.error==="wrong_pin"&&r.tries_left!=null?`Wrong PIN. ${r.tries_left} ${r.tries_left===1?"try":"tries"} left.`
+  :r.error==="locked"&&r.minutes?`Too many wrong PINs. Try again in ${r.minutes} minute${r.minutes==1?"":"s"}.`:(ERR[r.error]||"Something went wrong.");
+const NET="Can't reach the score server. Check the internet connection and try again.";
 
-/* ---- setup ---- */
+/* ---- session ---- */
+let me=null;            // {username,pin}
+let history=[];         // this player's attempts
+const PENDING="bodmas_pending_v1"; // scores that failed to upload, retried later
 let player=null,level=5;
 const prefs=lsGet("bodmas_prefs",{});
-if(PLAYERS.includes(prefs.player))player=prefs.player;
 if(prefs.level>=1&&prefs.level<=7)level=prefs.level;
 $("secs").value=prefs.secs>=3?prefs.secs:30;
 $("count").value=prefs.count>=1?prefs.count:10;
 
+/* ---- sign in ---- */
+let names=[];
+function setMode(isNew){
+  $("modeOld").classList.toggle("on",!isNew);$("modeNew").classList.toggle("on",isNew);
+  $("oldForm").classList.toggle("hidden",isNew);$("newForm").classList.toggle("hidden",!isNew);
+  $("signErr").textContent="";
+}
+async function loadNames(){
+  const sel=$("pickName");
+  try{
+    names=await rpc("bodmas_list_players");
+    sel.innerHTML="";
+    const o=document.createElement("option");o.value="";o.textContent=names.length?"Choose your name…":"No players yet — tap “I'm new”";sel.appendChild(o);
+    names.forEach(n=>{const op=document.createElement("option");op.value=op.textContent=n;sel.appendChild(op)});
+    const last=lsGet("bodmas_last_user","");
+    if(names.includes(last))sel.value=last;
+    if(!names.length)setMode(true);
+  }catch(e){sel.innerHTML='<option value="">Names unavailable</option>';$("signErr").textContent=NET}
+}
+function busy(btn,on,label){btn.disabled=on;if(on){btn.dataset.l=btn.textContent;btn.textContent=label}else if(btn.dataset.l)btn.textContent=btn.dataset.l}
+function signedIn(username,pin,hist){
+  me={username,pin};player=username;
+  history=(hist||[]).map(h=>({...h,avg:+h.avg,player:username}));
+  lsSet("bodmas_last_user",username);
+  $("oldPin").value=$("newPin").value=$("newPin2").value="";$("newName").value="";
+  $("signErr").textContent="";
+  renderSetup();show("setup");
+  flushPending();
+}
+async function login(){
+  const u=$("pickName").value,pin=$("oldPin").value.trim();
+  if(!u){$("signErr").textContent="Choose your name first.";return}
+  if(!/^\d{4}$/.test(pin)){$("signErr").textContent="Enter your 4-digit PIN.";return}
+  busy($("loginBtn"),true,"Checking…");
+  try{const r=await rpc("bodmas_login",{p_username:u,p_pin:pin});
+    if(r.ok)signedIn(r.username,pin,r.history);else{$("signErr").textContent=errText(r);$("oldPin").value=""}
+  }catch(e){$("signErr").textContent=NET}
+  finally{busy($("loginBtn"),false)}
+}
+async function create(){
+  const u=$("newName").value.trim(),p1=$("newPin").value.trim(),p2=$("newPin2").value.trim();
+  if(!/^[A-Za-z0-9]{3,16}$/.test(u)){$("signErr").textContent=ERR.bad_name;return}
+  if(!/^\d{4}$/.test(p1)){$("signErr").textContent=ERR.bad_pin;return}
+  if(p1!==p2){$("signErr").textContent="The two PINs don't match.";return}
+  busy($("createBtn"),true,"Creating…");
+  try{const r=await rpc("bodmas_create_player",{p_username:u,p_pin:p1});
+    if(r.ok){names.push(r.username);signedIn(r.username,p1,[])}else $("signErr").textContent=errText(r);
+  }catch(e){$("signErr").textContent=NET}
+  finally{busy($("createBtn"),false)}
+}
+function signOut(){me=null;player=null;history=[];S=null;show("signin");setMode(false);loadNames()}
+$("modeOld").onclick=()=>setMode(false);$("modeNew").onclick=()=>setMode(true);
+$("loginBtn").onclick=login;$("createBtn").onclick=create;$("switchBtn").onclick=signOut;
+$("oldPin").addEventListener("keydown",e=>{if(e.key==="Enter")login()});
+$("newPin2").addEventListener("keydown",e=>{if(e.key==="Enter")create()});
+["oldPin","newPin","newPin2"].forEach(id=>$(id).addEventListener("input",e=>{e.target.value=e.target.value.replace(/\D/g,"").slice(0,4)}));
+
+/* ---- saving scores ---- */
+async function upload(att){
+  const r=await rpc("bodmas_save_score",{p_username:att.player,p_pin:att.pin,p_level:att.level,p_n:att.n,p_score:att.score,p_secs:att.secs,p_avg:att.avg});
+  return r;
+}
+async function flushPending(){
+  if(!me)return;
+  const all=lsGet(PENDING,[]),mine=all.filter(a=>a.player===me.username),rest=all.filter(a=>a.player!==me.username);
+  const still=[];
+  for(const a of mine){try{const r=await upload({...a,pin:me.pin});if(!r.ok&&r.error!=="bad_score")still.push(a)}catch(e){still.push(a)}}
+  lsSet(PENDING,rest.concat(still));
+}
+
+/* ---- setup ---- */
 function renderSetup(){
-  const pl=$("players");pl.innerHTML="";
-  PLAYERS.forEach(p=>{const b=document.createElement("button");b.textContent=p;if(p===player)b.className="on";b.onclick=()=>{player=p;renderSetup()};pl.appendChild(b)});
+  $("whoName").textContent=me?me.username:"";
   const lv=$("levels");lv.innerHTML="";
   LEVELS.forEach((d,i)=>{const b=document.createElement("button");if(i+1===level)b.className="on";
     const n=document.createElement("b");n.textContent=i+1;const s=document.createElement("span");s.textContent=d;b.append(n,s);
     b.onclick=()=>{level=i+1;renderSetup()};lv.appendChild(b)});
 }
-function show(id){["setup","quiz","results","scores"].forEach(s=>$(s).classList.toggle("hidden",s!==id));window.scrollTo(0,0)}
+function show(id){["signin","setup","quiz","results","scores"].forEach(s=>$(s).classList.toggle("hidden",s!==id));window.scrollTo(0,0)}
 const quizActive=()=>!!S&&!$("quiz").classList.contains("hidden");
-
-/* names */
-$("editNames").onclick=()=>{PLAYERS.forEach((p,i)=>$("n"+i).value=p);$("players").classList.add("hidden");$("namesBox").classList.remove("hidden");$("editNames").classList.add("hidden")};
-function closeNames(){$("players").classList.remove("hidden");$("namesBox").classList.add("hidden");$("editNames").classList.remove("hidden")}
-$("cancelNames").onclick=closeNames;
-$("saveNames").onclick=()=>{
-  const v=[0,1,2,3].map(i=>$("n"+i).value.trim());
-  if(v.some(x=>!x)){$("setupErr").textContent="Each player needs a name.";return}
-  if(new Set(v).size!==4){$("setupErr").textContent="Names must be different.";return}
-  // keep each player's scores when renaming
-  PLAYERS.forEach((old,i)=>{if(old!==v[i])history.forEach(h=>{if(h.player===old)h.player=v[i]})});
-  if(player){const i=PLAYERS.indexOf(player);player=i>=0?v[i]:null}
-  PLAYERS=v;lsSet("bodmas_players",PLAYERS);lsSet(LS,history);
-  $("setupErr").textContent="";closeNames();renderSetup();
-};
 
 /* steppers */
 function bump(id,d,lo,hi){const inp=$(id);inp.value=Math.min(hi,Math.max(lo,(parseInt(inp.value,10)||lo)+d))}
@@ -306,12 +391,12 @@ pad.addEventListener("click",e=>{if(e.detail!==0)return;const b=e.target.closest
 
 function start(){
   const secs=parseInt($("secs").value,10),count=parseInt($("count").value,10);
-  if(!player){$("setupErr").textContent="Pick a player first.";show("setup");return}
+  if(!me){show("signin");return}
   if(!(secs>=3&&secs<=600)){$("setupErr").textContent="Seconds per question: 3 to 600.";show("setup");return}
   if(!(count>=1&&count<=100)){$("setupErr").textContent="Number of questions: 1 to 100.";show("setup");return}
   $("setupErr").textContent="";
   document.activeElement&&document.activeElement.blur&&document.activeElement.blur();
-  lsSet("bodmas_prefs",{player,level,secs,count});
+  lsSet("bodmas_prefs",{level,secs,count});
   const seen=new Set(),qs=[];
   for(let i=0;i<count;i++){const q=makeQ(level,seen);if(q)qs.push(q)}
   S={player,level,secs,qs,i:-1,log:[],entry:"",locked:false,qStart:0};
@@ -375,20 +460,27 @@ function finish(){
   });
   $("saveNote").textContent="";
   show("results");
-  if(n){
-    history.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),player:S.player,level:S.level,n,score,secs:S.secs,avg:+avg.toFixed(1),date:new Date().toISOString()});
-    history=history.slice(-1000);lsSet(LS,history);
-    $("saveNote").textContent="Score saved on this device.";
+  if(n&&me){
+    const att={player:S.player,level:S.level,n,score,secs:S.secs,avg:+avg.toFixed(1),date:new Date().toISOString()};
+    history.push(att);
+    saveOnline(att);
   }
+}
+async function saveOnline(att){
+  const note=$("saveNote");note.textContent="Saving score…";
+  const keep=()=>{const p=lsGet(PENDING,[]);p.push(att);lsSet(PENDING,p.slice(-200))};
+  try{
+    const r=await upload({...att,pin:me.pin});
+    if(r.ok)note.textContent="Score saved.";
+    else if(r.error==="bad_score")note.textContent=errText(r);
+    else{keep();note.textContent=errText(r)+" It will be saved next time you sign in."}
+  }catch(e){keep();note.textContent="Couldn't reach the score server. It will be saved next time you sign in."}
 }
 
 /* ---- scores ---- */
-let scorePlayer=null;
 function renderScores(){
-  if(!PLAYERS.includes(scorePlayer))scorePlayer=player||PLAYERS[0];
-  const tabs=$("scoreTabs");tabs.innerHTML="";
-  PLAYERS.forEach(p=>{const b=document.createElement("button");b.textContent=p;if(p===scorePlayer)b.className="on";b.onclick=()=>{scorePlayer=p;renderScores()};tabs.appendChild(b)});
-  const mine=history.filter(h=>h.player===scorePlayer).slice().reverse();
+  $("histTitle").textContent=me?`Score history · ${me.username}`:"Score history";
+  const mine=history.slice().sort((a,b)=>a.date<b.date?1:-1);
   const best=$("bestBox");best.innerHTML="";
   for(let L=1;L<=7;L++){const at=mine.filter(h=>h.level===L&&h.n>0);if(!at.length)continue;
     const b=at.reduce((x,y)=>(y.score/y.n>x.score/x.n||(y.score/y.n===x.score/x.n&&y.avg<x.avg))?y:x);
@@ -405,10 +497,11 @@ $("startBtn").onclick=start;
 $("quitBtn").onclick=quit;
 $("againBtn").onclick=start;
 $("setupBtn").onclick=()=>{renderSetup();show("setup")};
-$("toScores").onclick=()=>{scorePlayer=S?S.player:player;renderScores();show("scores")};
-$("navPlay").onclick=()=>{if(quizActive())return;renderSetup();show("setup")};
-$("navScores").onclick=()=>{if(quizActive())return;renderScores();show("scores")};
+$("toScores").onclick=()=>{renderScores();show("scores")};
+$("navPlay").onclick=()=>{if(quizActive())return;if(!me){show("signin");return}renderSetup();show("setup")};
+$("navScores").onclick=()=>{if(quizActive())return;if(!me){show("signin");$("signErr").textContent="Sign in to see your scores.";return}renderScores();show("scores")};
 renderSetup();
+loadNames();
 </script>
 </body>
 </html>
